@@ -2,7 +2,7 @@
   import { get } from 'svelte/store';
   import { Save, Download, Upload, Trash2, ShieldCheck, UserRound } from 'lucide-svelte';
   import * as C from '../lib/core.js';
-  import { journal, journalStatus, change, replace, exportBackup, notify } from '../lib/store.js';
+  import { journal, journalStatus, change, replace, exportBackup, notify, getJournalGeneration, isJournalGenerationCurrent } from '../lib/store.js';
   import { PROFILE_FIELDS, NUTRITION_FIELDS, validateProfile } from '../shared/validation/profile.js';
   import FormField from '../shared/ui/FormField.svelte';
   import UiButton from '../shared/ui/UiButton.svelte';
@@ -33,15 +33,17 @@
   async function restore(event) {
     const file = event.currentTarget.files?.[0];
     if (!file || importing) return;
+    const generation = getJournalGeneration();
     importing = true;
     try {
       if (file.size > 5 * 1024 * 1024) throw new Error('Backup is too large (5 MB maximum).');
       const data = C.clean(JSON.parse(await file.text()));
+      if (!isJournalGenerationCurrent(generation)) return;
       if (confirm('Restore this backup? All current journal records will be replaced.')) {
         replace(data, 'Backup restored locally');
       }
     } catch {
-      notify('Import failed. Choose a supported FORM 2027 JSON backup (maximum 5 MB).');
+      if (isJournalGenerationCurrent(generation)) notify('Import failed. Choose a supported FORM 2027 JSON backup (maximum 5 MB).');
     } finally {
       importing = false;
       if (fileInput) fileInput.value = '';
@@ -101,7 +103,7 @@
     </article>
     <article class="card">
       <div class="section-head"><h2>Privacy &amp; storage</h2><ShieldCheck size={21}/></div>
-      <p>There is no backend, sign-in, analytics or automatic cloud sync. Your journal is stored in localStorage for this browser and website origin. Anyone with access to your browser profile could view it.</p>
+      <p>Sign-in controls access to the app interface. Your fitness journal remains in localStorage on this browser and website origin; it is not encrypted, account-specific or synchronized. Anyone with access to your browser profile could read it.</p>
       <p class="muted small space-top">Clearing site data, switching domains or using private browsing can remove your records. Back up regularly.</p>
       <hr/>
       <UiButton variant="danger" onclick={reset} disabled={importing}><Trash2 size={17}/> Reset all local data</UiButton>

@@ -1,174 +1,80 @@
 <script>
   import { onMount } from 'svelte';
-  import {
-    House, Dumbbell, Activity, Utensils, ChartNoAxesCombined, CheckSquare,
-    CalendarDays, Wallet, Target, Settings, Menu, X, Sun, Moon,
-    ChevronLeft, ChevronRight, ShieldCheck, Check, Calendar
-  } from 'lucide-svelte';
+  import { ShieldCheck, LockKeyhole, Dumbbell } from 'lucide-svelte';
+  import { get } from 'svelte/store';
   import { APP_CONFIG, resolveTheme } from './config/app.js';
-  import { NAV_GROUPS, routeLabel, isFitnessRoute } from './config/navigation.js';
-  import { journal, date, route, setDate, storageWarning, message, syncRoute, refresh } from './lib/store.js';
-  import * as C from './lib/core.js';
-  import Dashboard from './components/Dashboard.svelte';
-  import Workouts from './components/Workouts.svelte';
-  import Nutrition from './components/Nutrition.svelte';
-  import Progress from './components/Progress.svelte';
-  import Habits from './components/Habits.svelte';
-  import Roadmap from './components/Roadmap.svelte';
-  import SettingsPage from './components/SettingsPage.svelte';
-  import NavigationLanding from './features/overview/NavigationLanding.svelte';
+  import { isSupabaseConfigured, getSupabaseClient } from './lib/supabase/client.js';
+  import { createSessionController } from './lib/auth/session-controller.js';
+  import { openLocalJournal, closeLocalJournal, journalStatus } from './lib/store.js';
+  import { LOCAL_STATUS } from './shared/status/status.js';
+  import AuthenticatedShell from './AuthenticatedShell.svelte';
+  import SignInPage from './features/auth/SignInPage.svelte';
 
-  const icons = {
-    home: House, dumbbell: Dumbbell, activity: Activity, utensils: Utensils,
-    chart: ChartNoAxesCombined, 'check-square': CheckSquare, calendar: CalendarDays,
-    wallet: Wallet, target: Target, settings: Settings
-  };
-
-  const navGroups = NAV_GROUPS.map(group => ({
-    ...group,
-    items: group.items.map(item => ({ ...item, Icon: icons[item.icon] }))
-  }));
-
-  let menu = $state(false);
-  let theme = $state(APP_CONFIG.defaultTheme);
-  let mainElement = $state();
-
+  let journalFor = $state(null);
+  const auth = createSessionController({
+    getClient: getSupabaseClient,
+    isConfigured: isSupabaseConfigured,
+    onLock: () => { closeLocalJournal(); journalFor = null; }
+  });
   onMount(() => {
-    syncRoute();
-    try {
-      theme = resolveTheme(localStorage.getItem(APP_CONFIG.themeStorageKey));
-    } catch {}
-    const onHashChange = () => {
-      syncRoute();
-      menu = false;
-      window.scrollTo({ top: 0 });
-    };
-    window.addEventListener('hashchange', onHashChange);
-    return () => window.removeEventListener('hashchange', onHashChange);
+    try { document.documentElement.dataset.theme = resolveTheme(localStorage.getItem(APP_CONFIG.themeStorageKey)); }
+    catch { document.documentElement.dataset.theme = APP_CONFIG.defaultTheme; }
+    void auth.start();
+    return () => auth.dispose();
   });
-
-  $effect(() => {
-    document.documentElement.dataset.theme = theme;
-    try {
-      localStorage.setItem(APP_CONFIG.themeStorageKey, theme);
-    } catch {}
-  });
-
-  function skipToContent(event) {
-    event.preventDefault();
-    mainElement?.focus();
-    mainElement?.scrollIntoView({ block: 'start' });
+  function openJournal() {
+    const session = get(auth);
+    if (session.phase !== 'signed-in') return;
+    openLocalJournal();
+    journalFor = session.user.id;
+  }
+  function signOut() {
+    const status = get(journalStatus);
+    if (journalFor && [LOCAL_STATUS.MEMORY_ONLY, LOCAL_STATUS.PROTECTED, LOCAL_STATUS.READ_ERROR].includes(status) &&
+        !confirm('Some local changes may not be saved. Export a backup in Settings before signing out. Sign out anyway?')) return;
+    void auth.signOut();
   }
 </script>
 
-<a class="skip" href="#main" onclick={skipToContent}>Skip to content</a>
-{#if menu}
-  <button class="scrim" aria-label="Close navigation" onclick={() => menu = false}></button>
+{#if $auth.phase === 'signed-out'}
+  <SignInPage controller={auth} authState={$auth}/>
+{:else if $auth.phase === 'signed-in' && journalFor === $auth.user.id}
+  <AuthenticatedShell onSignOut={signOut}/>
+{:else}
+  <div class="gate">
+    <section class="gate-card">
+      <div class="gate-brand"><Dumbbell size={24}/> FORM<span>.</span></div>
+      {#if $auth.phase === 'signed-in'}
+        <ShieldCheck size={34} class="gate-icon"/>
+        <h1>Open your journal</h1>
+        <p class="muted">Signed in as <strong>{$auth.user.email || 'authorized user'}</strong>.</p>
+        <div class="local-info">
+          Your existing fitness journal is still stored on this browser. It is not encrypted, tied to your account, or uploaded to Supabase. Open it only if this browser's journal belongs to you.
+        </div>
+        <button class="gate-primary" onclick={openJournal}>Open browser journal</button>
+        <button class="gate-secondary" onclick={signOut}>Sign out</button>
+      {:else if $auth.phase === 'unavailable'}
+        <LockKeyhole size={32}/>
+        <h1>App locked</h1>
+        <p role="alert">{$auth.error}</p>
+        <button class="gate-primary" onclick={() => window.location.reload()}>Reload</button>
+      {:else}
+        <LockKeyhole size={32}/>
+        <h1>{$auth.phase === 'locking' ? 'Signing out…' : 'Checking session…'}</h1>
+        <p role="status" class="muted">Your journal stays locked until access is verified.</p>
+      {/if}
+    </section>
+  </div>
 {/if}
 
-<aside class={['sidebar', { open: menu }]}>
-  <a class="brand life-brand" href="#overview" onclick={() => menu = false}>
-    <div class="brand-mark"><Dumbbell size={25} strokeWidth={2.5}/></div>
-    <div><strong>FORM<span>.</span></strong><small>LIFE OS</small></div>
-  </a>
-
-  <nav class="life-nav" aria-label="Main navigation">
-    {#each navGroups as group (group.id)}
-      <div class="nav-group">
-        <div class="nav-label group-label">{group.label}</div>
-        {#each group.items as item (item.id)}
-          <a href={'#' + item.id}
-            class={{ active: $route === item.id }}
-            aria-current={$route === item.id ? 'page' : undefined}
-            onclick={() => menu = false}>
-            <item.Icon size={19} strokeWidth={1.7}/>
-            <span>{item.label}</span>
-            {#if $route === item.id}<span class="active-indicator"></span>{/if}
-          </a>
-        {/each}
-      </div>
-    {/each}
-  </nav>
-
-  <div class="sidebar-bottom life-sidebar-bottom">
-    <div class="privacy-card">
-      <ShieldCheck size={22} strokeWidth={1.6}/>
-      <strong>Private journal</strong>
-      <span>Fitness records are stored on this browser. Cloud sync is not enabled yet.</span>
-      <a href="#settings" onclick={() => menu = false}>Manage data</a>
-    </div>
-    <div class="side-foot">FORM LIFE OS <span>Development</span></div>
-  </div>
-</aside>
-
-<div class="main-shell">
-  <header class="topbar">
-    <div class="top-left">
-      <button class="icon-button mobile-only" aria-label={menu ? 'Close navigation' : 'Open navigation'}
-        aria-expanded={menu} onclick={() => menu = !menu}>
-        {#if menu}<X size={20}/>{:else}<Menu size={21}/>{/if}
-      </button>
-      <div class="breadcrumb">
-        <span>FORM / LIFE OS</span><span class="separator">/</span>
-        <strong>{routeLabel($route)}</strong>
-      </div>
-    </div>
-    <div class="top-controls">
-      {#if isFitnessRoute($route)}
-        <div class="date-group">
-          <button class="icon-button" aria-label="Previous day" disabled={$date === C.MIN}
-            onclick={() => setDate(C.shift($date, -1))}><ChevronLeft size={17}/></button>
-          <Calendar size={16} class="date-icon"/>
-          <label class="sr-only" for="date">Journal date</label>
-          <input type="date" id="date" min={C.MIN} max={C.END} value={$date}
-            onchange={e => {
-              if (C.validDate(e.currentTarget.value)) setDate(e.currentTarget.value);
-              else e.currentTarget.value = $date;
-            }}/>
-          <button class="icon-button" aria-label="Next day" disabled={$date === C.END}
-            onclick={() => setDate(C.shift($date, 1))}><ChevronRight size={17}/></button>
-        </div>
-      {/if}
-      <button class="icon-button theme" aria-label={theme === 'dark' ? 'Use light theme' : 'Use dark theme'}
-        onclick={() => theme = theme === 'dark' ? 'light' : 'dark'}>
-        {#if theme === 'dark'}<Sun size={19}/>{:else}<Moon size={19}/>{/if}
-      </button>
-      <span class="avatar" title={$journal.profile.name || 'Your profile'}>
-        {($journal.profile.name || 'You').trim().slice(0, 1).toUpperCase()}
-      </span>
-    </div>
-  </header>
-
-  <main id="main" tabindex="-1" bind:this={mainElement}>
-    {#if $storageWarning}<div class="notice warning" role="alert">{$storageWarning}</div>{/if}
-    {#key $date + '-' + $route + '-' + $refresh}
-      {#if $route === 'dashboard'}<Dashboard/>
-      {:else if $route === 'workouts'}<Workouts/>
-      {:else if $route === 'nutrition'}<Nutrition/>
-      {:else if $route === 'progress'}<Progress/>
-      {:else if $route === 'habits'}<Habits/>
-      {:else if $route === 'roadmap'}<Roadmap/>
-      {:else if $route === 'settings'}<SettingsPage/>
-      {:else}<NavigationLanding page={$route}/>
-      {/if}
-    {/key}
-  </main>
-  <footer><span>FORM / LIFE OS</span><span>Fitness journal stored locally.</span></footer>
-</div>
-
-{#if $message}<div class="toast" role="status"><Check size={18}/>{$message}</div>{/if}
-
 <style>
-  .life-brand { margin-bottom: 22px; }
-  .life-nav { flex: 1; min-height: 0; overflow-y: auto; gap: 16px; padding-bottom: 12px; align-content: start; }
-  .nav-group { display: grid; gap: 4px; }
-  .group-label { margin-bottom: 3px; }
-  .life-sidebar-bottom { flex-shrink: 0; }
-  @media (max-height: 840px) {
-    .life-sidebar-bottom .privacy-card { display: none; }
-  }
-  @media (max-height: 620px) {
-    .life-brand { margin-bottom: 12px; }
-    .life-nav { gap: 9px; }
-  }
+  .gate { min-height:100dvh; display:grid; place-items:center; padding:24px; }
+  .gate-card { width:min(100%, 440px); background:var(--panel); border:1px solid var(--line); border-radius:22px; padding:clamp(24px,5vw,40px); display:grid; gap:17px; box-shadow:var(--shadow); overflow-wrap:anywhere; }
+  .gate-brand { display:flex; gap:8px; align-items:center; font-weight:800; font-size:23px; letter-spacing:-.06em; margin-bottom:14px; }
+  .gate-brand span { color:var(--accent-strong); margin-left:-8px; }
+  .gate-card h1 { font-size:2rem; }
+  .local-info { padding:14px; border-radius:12px; background:var(--panel-2); font-size:.92rem; color:var(--muted); }
+  .gate-primary,.gate-secondary { border-radius:11px; padding:13px 16px; font-weight:700; }
+  .gate-primary { background:#c8f77d; border:1px solid #c8f77d; color:#142319; }
+  .gate-secondary { background:transparent; border:1px solid var(--line); color:var(--ink); }
 </style>

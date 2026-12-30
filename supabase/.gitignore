@@ -1,0 +1,16 @@
+node_modules/
+dist/
+.DS_Store
+
+# Environment configuration
+.env*
+!.env.example
+*.local
+
+# Private data and backups
+form-2027-backup-*.json
+form-life-os-backup-*.json
+private/
+
+# Supabase temporary files
+supabase/.temp/
