@@ -1,6 +1,6 @@
-const test = require('node:test');
-const assert = require('node:assert/strict');
-const C = require('../assets/core.js');
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import * as C from '../src/lib/core.js';
 
 test('year plan has 156 sessions, 12 in January, and correct boundaries',()=>{
   assert.equal(C.PLAN.length,156);assert.equal(C.monthSessions(1).length,12);

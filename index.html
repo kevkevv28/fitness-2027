@@ -1,47 +1,5 @@
 <!doctype html>
 <html lang="en">
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#14271f">
-  <meta name="description" content="A private-by-design, year-long home strength training and fitness journal.">
-  <title>FORM 2027 — Personal fitness journal</title>
-  <link rel="stylesheet" href="./assets/styles.css">
-  <script defer src="./assets/core.js"></script>
-  <script defer src="./assets/app.js"></script>
-</head>
-<body>
-  <a class="skip" href="#main">Skip to content</a>
-  <div class="app-shell">
-    <aside class="sidebar">
-      <a class="brand" href="#dashboard"><span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i></span><span><strong>FORM<span class="brand-year"> / 2027</span></strong><small>PERSONAL FITNESS JOURNAL</small></span></a>
-      <nav id="nav" aria-label="Main navigation">
-        <a href="#dashboard" data-route="dashboard"><span class="nav-icon">⌂</span>Overview</a>
-        <a href="#workouts" data-route="workouts"><span class="nav-icon">▤</span>Workouts</a>
-        <a href="#nutrition" data-route="nutrition"><span class="nav-icon">◉</span>Nutrition</a>
-        <a href="#progress" data-route="progress"><span class="nav-icon">↗</span>Progress</a>
-        <a href="#habits" data-route="habits"><span class="nav-icon">✓</span>Daily habits</a>
-        <a href="#roadmap" data-route="roadmap"><span class="nav-icon">▦</span>2027 roadmap</a>
-        <a href="#settings" data-route="settings"><span class="nav-icon">⚙</span>Settings & backup</a>
-      </nav>
-      <div class="sidebar-bottom"><span class="local-dot"></span> Browser-local journal <small>Back up regularly to keep your records.</small></div>
-    </aside>
-    <div class="main-shell">
-      <header class="topbar">
-        <button type="button" id="menu-toggle" class="icon-btn menu-toggle" aria-label="Toggle navigation" aria-expanded="false">☰</button>
-        <div><span id="page-label" class="eyebrow">YOUR TRAINING SPACE</span><span class="top-sub">Home strength • 3 days per week</span></div>
-        <div class="date-controls">
-          <button type="button" id="prev-date" class="icon-btn" aria-label="Previous day">‹</button>
-          <label class="sr-only" for="active-date">Journal date</label>
-          <input type="date" id="active-date" min="2027-01-01" max="2027-12-31">
-          <button type="button" id="next-date" class="icon-btn" aria-label="Next day">›</button>
-        </div>
-      </header>
-      <main id="main" tabindex="-1"></main>
-      <footer>FORM 2027 <span>Built for consistent training, not perfection.</span></footer>
-    </div>
-  </div>
-  <div id="toast" class="toast" role="status" aria-live="polite"></div>
-  <noscript>Enable JavaScript to use your fitness journal.</noscript>
-</body>
+<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><meta name="theme-color" content="#101815"><meta name="description" content="FORM 2027 — your personal home strength, nutrition and recovery journal."><title>FORM / 2027</title></head>
+<body><div id="app"></div><script type="module" src="/src/main.js"></script></body>
 </html>
