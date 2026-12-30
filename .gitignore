@@ -1,0 +1,7 @@
+# Never commit personal journal exports, photos or local environment files
+form-2027-backup-*.json
+*.local.json
+private/
+.env*
+.DS_Store
+Thumbs.db
