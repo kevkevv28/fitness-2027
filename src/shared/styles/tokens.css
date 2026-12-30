@@ -1,0 +1,95 @@
+:root {
+  font-family:
+    Inter,
+    ui-sans-serif,
+    system-ui,
+    -apple-system,
+    BlinkMacSystemFont,
+    "Segoe UI",
+    sans-serif;
+
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+  color-scheme: dark;
+
+  /* Existing FORM palette */
+  --bg: #0d1411;
+  --panel: #151e19;
+  --panel-2: #1b2720;
+  --ink: #f2f6f0;
+  --muted: #a0afa3;
+  --line: #2b3a30;
+
+  --accent: #c8f77d;
+  --accent-strong: #b3ea68;
+  --accent-wash: #263c22;
+  --accent-ink: #d6f9b1;
+
+  --deep: #172d21;
+  --hero-ink: #f4fce8;
+  --hero-muted: #c0d7b8;
+
+  --shadow: 0 4px 24px #0002;
+  --danger: #ffa69c;
+  --warning: #ffd0a3;
+
+  --radius: 19px;
+  --sidebar: 236px;
+
+  /* Life OS module colors */
+  --fitness: #c8f77d;
+  --finance: #7cb8ff;
+  --goals: #c4a5fa;
+
+  /* Financial status colors */
+  --income: #86efac;
+  --expense: #ffa69c;
+  --transfer: #93c5fd;
+
+  /* Shared spacing */
+  --space-xs: 4px;
+  --space-sm: 8px;
+  --space-md: 12px;
+  --space-lg: 16px;
+  --space-xl: 24px;
+
+  /* Shared border radii */
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 19px;
+
+  --transition-fast: 180ms ease;
+}
+
+:root[data-theme="light"] {
+  color-scheme: light;
+
+  --bg: #f3f5ef;
+  --panel: #ffffff;
+  --panel-2: #f5f8f1;
+  --ink: #17251c;
+  --muted: #627364;
+  --line: #dce6d8;
+
+  --accent: #c9f77d;
+  --accent-strong: #327644;
+  --accent-wash: #e8f5d9;
+  --accent-ink: #35672c;
+
+  --deep: #172d21;
+  --hero-ink: #f4fce8;
+  --hero-muted: #c0d7b8;
+
+  --shadow: 0 5px 20px #213b1810;
+  --danger: #a13a28;
+  --warning: #946022;
+
+  --fitness: #327644;
+  --finance: #1d4ed8;
+  --goals: #7c3aed;
+
+  --income: #15803d;
+  --expense: #b91c1c;
+  --transfer: #1d4ed8;
+}
